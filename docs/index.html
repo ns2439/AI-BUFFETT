@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06100f">
+  <meta name="description" content="AI BUFFETT - 投資の考え方を学ぶローカルデモ">
+  <title>AI BUFFETT | The Intelligent Value Investor</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #06100f;
+      --panel: rgba(8, 26, 24, .93);
+      --green: #a4ead6;
+      --muted: #72b8a7;
+      --amber: #ffd77a;
+      --line: rgba(145, 230, 206, .2);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--green);
+      background:
+        radial-gradient(ellipse at 50% 0, rgba(47, 105, 94, .2), transparent 48%),
+        linear-gradient(140deg, #020807, var(--bg) 58%, #020606);
+    }
+
+    body::before, body::after {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      content: "";
+    }
+
+    body::before {
+      background: repeating-linear-gradient(
+        0deg, rgba(0, 0, 0, .14) 0 1px,
+        rgba(145, 230, 206, .025) 2px 4px
+      );
+      mix-blend-mode: multiply;
+    }
+
+    body::after {
+      opacity: .1;
+      background-image: linear-gradient(rgba(145,230,206,.08) 1px, transparent 1px);
+      background-size: 100% 4px;
+      animation: flicker .18s steps(2) infinite;
+    }
+
+    .screen {
+      width: min(1500px, calc(100% - 32px));
+      min-height: calc(100vh - 32px);
+      margin: 16px auto;
+      padding: clamp(16px, 3vw, 36px);
+      border: 1px solid rgba(145, 230, 206, .24);
+      border-radius: 22px;
+      box-shadow: inset 0 0 70px rgba(82,184,158,.08), 0 0 50px #000;
+      animation: startup 1s ease-out both;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+      text-shadow: 0 0 10px rgba(145,230,206,.4);
+    }
+
+    .kicker { color: var(--muted); font-size: .72rem; letter-spacing: .24em; }
+    h1 { margin: 7px 0 0; color: var(--amber); font-size: clamp(2rem, 5vw, 3.6rem); letter-spacing: .13em; }
+    .connection { font-size: .72rem; white-space: nowrap; }
+    .connection::before {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 12px var(--amber);
+      content: "";
+    }
+
+    .disclaimer {
+      margin: 16px 0;
+      padding: 10px 14px;
+      border-left: 2px solid var(--amber);
+      background: rgba(255,215,122,.07);
+      color: #ffe6aa;
+      font-size: .78rem;
+      line-height: 1.65;
+    }
+
+    .columns {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(320px, .9fr);
+      gap: 18px;
+    }
+
+    .portrait, .market, .chat {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgba(13,36,33,.88), rgba(4,13,12,.96));
+      box-shadow: inset 0 0 28px rgba(75,156,139,.07);
+    }
+
+    .portrait {
+      position: relative;
+      display: grid;
+      min-height: 470px;
+      place-items: center;
+      background-image:
+        linear-gradient(rgba(145,230,206,.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(145,230,206,.07) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    .portrait img {
+      width: min(90%, 500px);
+      height: 440px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 20px rgba(145,230,206,.14));
+    }
+
+    .portrait-label {
+      position: absolute;
+      bottom: 18px;
+      left: 18px;
+      padding: 8px 12px;
+      border-left: 2px solid var(--amber);
+      background: rgba(3,12,11,.85);
+    }
+    .portrait-label strong { display: block; color: var(--amber); letter-spacing: .14em; }
+    .portrait-label small { color: var(--muted); font-size: .62rem; }
+
+    .market { min-height: 470px; padding: 20px; }
+    h2 { margin: 0; color: var(--amber); font-size: .83rem; letter-spacing: .15em; }
+    table { width: 100%; margin-top: 20px; border-collapse: collapse; font-size: .82rem; }
+    th, td { padding: 13px 6px; border-bottom: 1px solid rgba(145,230,206,.1); text-align: right; }
+    th { color: var(--muted); font-size: .67rem; letter-spacing: .08em; }
+    th:first-child, td:first-child { text-align: left; }
+    .change { color: var(--amber); }
+    .sample-note { margin-top: 22px; color: var(--muted); font-size: .72rem; line-height: 1.7; }
+    .sample-note strong { color: var(--amber); }
+
+    .forecast {
+      margin-top: 18px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgba(13,36,33,.88), rgba(4,13,12,.96));
+    }
+    .forecast-note {
+      max-width: 1000px;
+      margin: 12px 0 18px;
+      color: var(--muted);
+      font: .78rem/1.7 -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", sans-serif;
+    }
+    .forecast-fields {
+      display: grid;
+      grid-template-columns: 1.1fr .65fr 1fr 1fr 1.3fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .forecast label {
+      display: block;
+      color: var(--muted);
+      font-size: .7rem;
+      line-height: 1.6;
+    }
+    .forecast input, .forecast select, .forecast textarea {
+      width: 100%;
+      margin-top: 5px;
+      padding: 10px 12px;
+      border: 1px solid rgba(145,230,206,.3);
+      border-radius: 7px;
+      outline: none;
+      background: #04100e;
+      color: var(--green);
+      font: .9rem "SFMono-Regular", Consolas, monospace;
+    }
+    .forecast textarea {
+      min-height: 150px;
+      resize: vertical;
+      font-size: .8rem;
+      line-height: 1.6;
+    }
+    .forecast input:focus, .forecast select:focus, .forecast textarea:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px rgba(255,215,122,.12);
+    }
+    .forecast-submit { min-height: 42px; margin-top: 12px; }
+    .forecast-output { margin-top: 16px; }
+    .forecast-error {
+      margin: 0;
+      padding: 10px 12px;
+      border-left: 2px solid #ff9a83;
+      background: rgba(130, 45, 37, .16);
+      color: #ffd0c5;
+      line-height: 1.6;
+    }
+    .forecast-summary { color: var(--green); font-size: .78rem; line-height: 1.6; }
+    .forecast-results { max-width: 780px; }
+    .forecast-details {
+      margin-top: 16px;
+      color: var(--muted);
+      font: .74rem/1.7 -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", sans-serif;
+    }
+
+    .chat { margin-top: 18px; padding: 18px 20px; }
+    .messages {
+      display: flex;
+      min-height: 150px;
+      max-height: 330px;
+      flex-direction: column;
+      gap: 12px;
+      overflow: auto;
+      margin: 16px 0;
+      padding: 4px 2px;
+    }
+    .message {
+      max-width: 90%;
+      padding: 11px 14px;
+      border: 1px solid rgba(145,230,206,.12);
+      border-radius: 8px;
+      background: rgba(3,13,12,.7);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", sans-serif;
+      font-size: .9rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .message.user { align-self: flex-end; color: #e7f6f1; }
+    .message.assistant { align-self: flex-start; }
+    form { display: flex; gap: 10px; }
+    input {
+      min-width: 0;
+      flex: 1;
+      padding: 13px 14px;
+      border: 1px solid rgba(145,230,206,.34);
+      border-radius: 7px;
+      outline: none;
+      background: #04100e;
+      color: var(--green);
+      font: inherit;
+    }
+    input:focus { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(255,215,122,.12); }
+    button {
+      padding: 0 20px;
+      border: 1px solid rgba(255,215,122,.55);
+      border-radius: 7px;
+      background: rgba(255,215,122,.1);
+      color: var(--amber);
+      font: inherit;
+      cursor: pointer;
+    }
+    button:hover { background: rgba(255,215,122,.18); }
+    footer { padding-top: 14px; color: var(--muted); font-size: .68rem; line-height: 1.6; }
+
+    @keyframes startup {
+      0% { opacity: 0; filter: brightness(3) blur(6px); transform: scaleY(.02); }
+      45% { opacity: 1; filter: brightness(1.5); transform: scaleY(.02); }
+      100% { opacity: 1; filter: brightness(1); transform: scaleY(1); }
+    }
+    @keyframes flicker { 50% { transform: translateY(1px); } }
+    @media (max-width: 820px) {
+      .screen { width: calc(100% - 16px); min-height: calc(100vh - 16px); margin: 8px auto; padding: 16px; border-radius: 12px; }
+      .columns { grid-template-columns: 1fr; }
+      .portrait { min-height: 350px; }
+      .portrait img { height: 330px; }
+      .market { min-height: auto; }
+      .forecast-fields { grid-template-columns: 1fr 1fr; }
+      header { align-items: flex-start; flex-direction: column; gap: 8px; }
+    }
+    @media (max-width: 480px) {
+      .forecast-fields { grid-template-columns: 1fr; }
+      .forecast { padding: 15px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="screen">
+    <header>
+      <div>
+        <div class="kicker">THE INTELLIGENT VALUE INVESTOR</div>
+        <h1>AI BUFFETT</h1>
+      </div>
+      <div class="connection">GITHUB PAGES / STATIC DEMO</div>
+    </header>
+
+    <p class="disclaimer">
+      Phase 1 デモサイトです。市場表示・回答は固定サンプルで、投資助言ではありません。
+      GitHub PagesではPythonやAI APIを実行しません。実データ・外部AI接続はありません。
+    </p>
+
+    <section class="columns" aria-label="Dr. Knowと市場情報">
+      <section class="portrait" aria-label="Dr. Know">
+        <img src="assets/dr_know.svg" alt="横に流した白髪と眼鏡の年配投資コーチ Dr. Know">
+        <div class="portrait-label">
+          <strong>DR. KNOW</strong>
+          <small>LONG-TERM INVESTMENT COACH</small>
+        </div>
+      </section>
+
+      <section class="market" aria-labelledby="market-heading">
+        <h2 id="market-heading">MARKET OBSERVATORY / SAMPLE</h2>
+        <table>
+          <thead><tr><th>INDEX</th><th>LEVEL</th><th>CHANGE</th></tr></thead>
+          <tbody>
+            <tr><td>N225</td><td>39,524.1</td><td class="change">+0.38%</td></tr>
+            <tr><td>TOPIX</td><td>2,748.9</td><td class="change">+0.31%</td></tr>
+            <tr><td>S&amp;P 500</td><td>5,823.52</td><td class="change">+0.56%</td></tr>
+            <tr><td>NASDAQ</td><td>18,847.9</td><td class="change">+0.74%</td></tr>
+            <tr><td>USD/JPY</td><td>148.32</td><td>-0.12%</td></tr>
+          </tbody>
+        </table>
+        <p class="sample-note"><strong>● 固定デモ値</strong><br>リアルタイム・遅延情報ではありません。価格判断には使用しないでください。</p>
+      </section>
+    </section>
+
+    <section class="forecast" aria-labelledby="forecast-heading">
+      <h2 id="forecast-heading">投資予想 / HISTORICAL PRICE SCENARIO</h2>
+      <p class="forecast-note">
+        日次終値から過去の対数リターンを計算し、将来価格の10・50・90%点を示します。
+        実データAPIには未接続です。欠損のない連続した営業日の終値を、古い順に30件以上、
+        1行に1価格で入力してください（分割・配当は自動補正しません。可能なら調整後終値を使用してください）。
+        最終終値が14日を超えて古い場合は、試算を保留します。
+      </p>
+      <div class="forecast-fields">
+        <label for="forecast-symbol">銘柄名・コード（任意）
+          <input id="forecast-symbol" type="text" autocomplete="off" placeholder="例: 7203 / AAPL">
+        </label>
+        <label for="forecast-currency">通貨コード（表示用）
+          <input id="forecast-currency" type="text" maxlength="3" pattern="[A-Za-z]{3}" value="JPY">
+        </label>
+        <label for="forecast-date">最終終値の日付
+          <input id="forecast-date" type="date" required>
+        </label>
+        <label for="forecast-horizon">試算期間（営業日）
+          <select id="forecast-horizon">
+            <option value="21">21日（約1か月）</option>
+            <option value="63" selected>63日（約3か月）</option>
+            <option value="126">126日（約6か月）</option>
+            <option value="252">252日（約1年）</option>
+          </select>
+        </label>
+        <label for="forecast-source">価格データの出典（必須）
+          <input id="forecast-source" type="text" maxlength="160" placeholder="例: 提供会社名・URL">
+        </label>
+      </div>
+      <label for="price-history">日次終値（古い順、1行に1価格。桁区切りカンマは使わないでください）
+        <textarea id="price-history" spellcheck="false" placeholder="例:
+100.0
+101.2
+99.8
+..."></textarea>
+      </label>
+      <button id="forecast-submit" class="forecast-submit" type="button">価格シナリオを試算</button>
+      <div id="forecast-output" class="forecast-output" aria-live="polite"></div>
+      <details class="forecast-details">
+        <summary>計算方法と注意事項</summary>
+        <p>過去の日次対数リターンを独立な正規分布とみなし、その平均と標準偏差が将来も続くと仮定したシナリオです。配当を含むトータルリターンではなく、弱気・中央値・強気はそれぞれ10・50・90パーセンタイルです。実際の価格や信頼区間を保証せず、売買判断や購入推奨も行いません。</p>
+      </details>
+    </section>
+
+    <section class="chat" aria-labelledby="chat-heading">
+      <h2 id="chat-heading">DR. KNOW / DEMO CONVERSATION</h2>
+      <div id="messages" class="messages" aria-live="polite">
+        <div class="message assistant">私はDr. Know。企業の本質や長期投資の考え方を一緒に学びましょう。PER、安全域、DCFなどを尋ねてください。ここでの返答はルールベースのデモです。</div>
+      </div>
+      <form id="chat-form">
+        <input id="prompt" name="prompt" type="text" autocomplete="off" placeholder="投資テーマや用語を入力..." aria-label="Dr. Knowへの質問">
+        <button type="submit">送信</button>
+      </form>
+    </section>
+
+    <footer>
+      Dr. Knowは架空のオリジナルキャラクターです。価格・回答はデモ用です。将来の株価や利益を予測・保証するものではありません。
+    </footer>
+  </main>
+  <script>
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("prompt");
+    const messages = document.getElementById("messages");
+
+    function answerFor(question) {
+      if (/PER|株価収益率/i.test(question)) {
+        return "PERは株価収益率です。株価を1株利益で割り、「利益1円に対して市場が何円を払っているか」を示します。低ければ必ず割安とは限りません。利益の持続性や負債も確認しましょう。";
+      }
+      if (/安全域|margin of safety/i.test(question)) {
+        return "安全域は、見積もった本質的価値と購入価格の間に設ける余裕です。評価の誤差や不確実性への備えになります。このデモは価値を算定していないため、具体的な購入価格は提示できません。";
+      }
+      if (/DCF|ディーシーエフ|本質的価値/i.test(question)) {
+        return "DCFは将来のフリーキャッシュフローを割引率で現在価値に直す評価方法です。成長率や割引率などの前提で結果が変わるため、弱気・標準・強気の複数シナリオで考えます。このデモは財務データを使った計算を行いません。";
+      }
+      if (/買う|買い|購入|おすすめ|お薦め/i.test(question)) {
+        return "データがないため購入判断は保留します。企業品質、財務の健全性、評価額、安全域、リスクを確認する必要があります。デモの固定市場値は判断材料に使わないでください。";
+      }
+      return "まず、その企業は何から収益を得ているでしょうか。競争優位性は長く続きそうですか。判断に必要なデータがない場合は、無理に結論を出さず保留するのが大切です。";
+    }
+
+    function addMessage(text, role) {
+      const item = document.createElement("div");
+      item.className = `message ${role}`;
+      item.textContent = text;
+      messages.appendChild(item);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const question = input.value.trim();
+      if (!question) return;
+      addMessage(question, "user");
+      addMessage(answerFor(question), "assistant");
+      input.value = "";
+      input.focus();
+    });
+
+    const forecastDate = document.getElementById("forecast-date");
+    const forecastSubmit = document.getElementById("forecast-submit");
+    const forecastOutput = document.getElementById("forecast-output");
+    function localDateString(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    forecastDate.value = localDateString();
+    forecastDate.max = forecastDate.value;
+
+    function forecastPriceScenarios(closes, horizon, asOfDate) {
+      const minimumCloses = 30;
+      const maximumAgeDays = 14;
+      const maximumHorizon = 252;
+      if (closes.length < minimumCloses) {
+        throw new Error(`終値は最低${minimumCloses}件必要です。現在は${closes.length}件です。`);
+      }
+      if (!Number.isInteger(horizon) || horizon < 1 || horizon > maximumHorizon) {
+        throw new Error(`試算期間は1〜${maximumHorizon}営業日の範囲にしてください。`);
+      }
+
+      const todayUtc = Date.parse(`${localDateString()}T00:00:00Z`);
+      const asOfUtc = Date.parse(`${asOfDate}T00:00:00Z`);
+      if (!Number.isFinite(asOfUtc) || !/^\d{4}-\d{2}-\d{2}$/.test(asOfDate)
+          || new Date(asOfUtc).toISOString().slice(0, 10) !== asOfDate) {
+        throw new Error("最終終値の日付を入力してください。");
+      }
+      if (asOfUtc > todayUtc) {
+        throw new Error("最終終値の日付が未来です。日付を確認してください。");
+      }
+      const ageDays = Math.floor((todayUtc - asOfUtc) / 86400000);
+      if (ageDays > maximumAgeDays) {
+        throw new Error(`最終終値が${maximumAgeDays}日より古いため、試算を保留します。新しいデータを入力してください。`);
+      }
+
+      const logPrices = closes.map(Math.log);
+      const returns = logPrices.slice(1).map((value, index) => value - logPrices[index]);
+      const mean = returns.reduce((sum, value) => sum + value, 0) / returns.length;
+      const variance = returns.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (returns.length - 1);
+      const volatility = Math.sqrt(variance);
+      const center = logPrices[logPrices.length - 1] + mean * horizon;
+      const spread = 1.2815515655446004 * volatility * Math.sqrt(horizon);
+      const values = [center - spread, center, center + spread].map(Math.exp);
+      if (values.some((value) => !Number.isFinite(value) || value <= 0)) {
+        throw new Error("入力した価格履歴から有効なシナリオ価格を算出できません。履歴を確認してください。");
+      }
+      return { values, mean, volatility, lastClose: closes[closes.length - 1], ageDays };
+    }
+
+    function showForecastError(message) {
+      const error = document.createElement("p");
+      error.className = "forecast-error";
+      error.textContent = message;
+      forecastOutput.replaceChildren(error);
+    }
+
+    forecastSubmit.addEventListener("click", () => {
+      const rawLines = document.getElementById("price-history").value.split(/\r?\n/);
+      const closes = [];
+      for (let index = 0; index < rawLines.length; index += 1) {
+        const line = rawLines[index].trim();
+        if (!line) continue;
+        if (!/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(line)) {
+          showForecastError(`${index + 1}行目: 終値を数値として読み取れません。1行に1価格で入力してください。`);
+          return;
+        }
+        const price = Number(line);
+        if (!Number.isFinite(price) || price <= 0) {
+          showForecastError(`${index + 1}行目: 終値は0より大きい有限の数値にしてください。`);
+          return;
+        }
+        closes.push(price);
+      }
+
+      const dataSource = document.getElementById("forecast-source").value.trim();
+      if (!dataSource) {
+        showForecastError("価格データの出典を入力してください。");
+        return;
+      }
+
+      let result;
+      try {
+        result = forecastPriceScenarios(
+          closes,
+          Number(document.getElementById("forecast-horizon").value),
+          forecastDate.value,
+        );
+      } catch (error) {
+        showForecastError(error.message);
+        return;
+      }
+
+      const currency = document.getElementById("forecast-currency").value.trim().toUpperCase();
+      const symbol = document.getElementById("forecast-symbol").value.trim() || "銘柄未指定";
+      if (currency && !/^[A-Z]{3}$/.test(currency)) {
+        showForecastError("通貨コードは3文字の英字で入力してください（例: JPY、USD）。");
+        return;
+      }
+      const formatPrice = (price) => `${price.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${currency ? ` ${currency}` : ""}`;
+      const summary = document.createElement("p");
+      summary.className = "forecast-summary";
+      summary.textContent = `${symbol} / 基準日 ${forecastDate.value} / 終値 ${closes.length}件 / 出典 ${dataSource} / 最新終値 ${formatPrice(result.lastClose)} / ${result.ageDays}日前のデータ`;
+
+      const table = document.createElement("table");
+      table.className = "forecast-results";
+      const head = document.createElement("thead");
+      const headingRow = document.createElement("tr");
+      ["シナリオ", "価格"].forEach((label) => {
+        const cell = document.createElement("th");
+        cell.textContent = label;
+        headingRow.appendChild(cell);
+      });
+      head.appendChild(headingRow);
+      const body = document.createElement("tbody");
+      [
+        ["弱気（10%点）", result.values[0]],
+        ["中央値（50%点）", result.values[1]],
+        ["強気（90%点）", result.values[2]],
+      ].forEach(([label, price]) => {
+        const row = document.createElement("tr");
+        const name = document.createElement("td");
+        const value = document.createElement("td");
+        name.textContent = label;
+        value.textContent = formatPrice(price);
+        row.append(name, value);
+        body.appendChild(row);
+      });
+      table.append(head, body);
+
+      const assumptions = document.createElement("p");
+      assumptions.className = "forecast-note";
+      assumptions.textContent = `${document.getElementById("forecast-horizon").value}営業日後の参考シナリオ。過去の日次平均対数リターン ${(result.mean * 100).toFixed(3)}% / 日次変動率 ${(result.volatility * 100).toFixed(3)}%。将来の価格予測や売買推奨ではありません。`;
+      forecastOutput.replaceChildren(summary, table, assumptions);
+    });
+  </script>
+</body>
+</html>
