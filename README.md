@@ -9,6 +9,7 @@ GitHub Pagesでは `docs/` の静的サイトだけが配信されます。Strea
 GitHub Actionsは `main` へのpush時に `docs/` をGitHub Pagesへ配信します。
 リポジトリの Settings → Pages で「GitHub Actions」を選択してください。
 初回デプロイ後、ActionsのDeploy jobまたはPages設定画面に公開URLが表示されます。
+公開URL: `https://ns2439.github.io/AI-BUFFETT/`（初回デプロイ完了後にアクセスできます）
 Pages版の対話は固定ルールのブラウザ内デモで、外部APIを呼びません。
 
 ## 静的Webデモをローカルで表示
