@@ -10,8 +10,8 @@ GitHub Actionsは `main` へのpush時に `docs/` をGitHub Pagesへ配信しま
 リポジトリの Settings → Pages で「GitHub Actions」を選択してください。
 初回デプロイ後、ActionsのDeploy jobまたはPages設定画面に公開URLが表示されます。
 公開URL: `https://ns2439.github.io/AI-BUFFETT/`（初回デプロイ完了後にアクセスできます）
-Pages版は固定市場データ・ルールベース対話の静的デモで、外部APIを呼びません。
-リアルな市場データや外部AIは、以下のローカルStreamlit版で利用します。
+Pages版は固定市場データ・ルールベース対話の静的デモです。TradingViewチャートはTradingViewのウィジェットを読み込みますが、
+Yahoo Financeや外部AIには接続しません。リアルな市場データや外部AIは、以下のローカルStreamlit版で利用します。
 
 ## 静的Webデモをローカルで表示
 
@@ -24,9 +24,9 @@ python3 -m http.server 8765 --directory docs
 
 ## 価格シナリオ試算
 
-ローカル版は銘柄コードからYahoo Financeの調整後日次価格を取得し、チャートを表示します。
-予想は表示中のチャートと同じデータから計算し、日次終値の手入力欄はありません。
-GitHub Pages版は静的デモのため、ライブチャートとシナリオ予想は利用できません。
+ローカル版のチャート表示にはTradingViewウィジェットを使用します。Yahoo Financeの取引所情報をTradingView形式に変換し、日本株の末尾 `.T` は `TSE:` に対応させます。
+シナリオはYahoo Financeから取得した調整後日次価格で計算するため、TradingViewチャートと価格・更新時刻が異なる場合があります。
+GitHub Pages版ではTradingViewチャートを表示できますが、Yahoo Financeデータの取得とシナリオ予想は利用できません。
 30件以上の価格から過去の日次対数リターンを計算し、1〜252営業日後の10・50・90パーセンタイルを試算します。
 Yahoo Financeの調整後価格を使用しますが、モデルは配当込みの将来トータルリターンを算出するものではありません。
 対数リターンの独立な正規分布を仮定する簡易モデルです。

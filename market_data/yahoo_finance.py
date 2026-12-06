@@ -39,11 +39,11 @@ class MarketQuote:
 @dataclass(frozen=True)
 class PriceHistory:
     symbol: str
-    dates: tuple[date, ...]
     closes: tuple[float, ...]
     market_date: date
     retrieved_at: datetime
     currency: str | None
+    exchange_name: str | None
     metadata_error: str | None
     source: str
 
@@ -120,16 +120,19 @@ class YahooFinanceProvider:
                 f"Yahoo Financeの通貨情報を取得できませんでした ({type(exc).__name__})。"
             )
         currency = metadata.get("currency") if isinstance(metadata, Mapping) else None
+        exchange_name = metadata.get("exchangeName") if isinstance(metadata, Mapping) else None
+        if not isinstance(exchange_name, str):
+            exchange_name = None
         if not currency and not metadata_error:
             metadata_error = "Yahoo Financeから通貨情報を取得できませんでした。"
 
         return PriceHistory(
             symbol=symbol.strip().upper(),
-            dates=tuple(timestamp.date() for timestamp in closes.index),
             closes=prices,
             market_date=closes.index[-1].date(),
             retrieved_at=datetime.now(timezone.utc),
             currency=currency,
+            exchange_name=exchange_name,
             metadata_error=metadata_error,
             source="Yahoo Finance（調整後日次終値）",
         )

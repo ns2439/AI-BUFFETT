@@ -59,7 +59,7 @@ def test_price_history_uses_adjusted_closes_and_provider_currency(monkeypatch) -
             return pd.DataFrame({"Close": [100.0 + index for index in range(30)]}, index=dates)
 
         def get_history_metadata(self):
-            return {"currency": "JPY"}
+            return {"currency": "JPY", "exchangeName": "JPX"}
 
     monkeypatch.setattr("market_data.yahoo_finance.yf.Ticker", lambda symbol: FakeTicker())
 
@@ -67,9 +67,9 @@ def test_price_history_uses_adjusted_closes_and_provider_currency(monkeypatch) -
 
     assert history.symbol == "7203.T"
     assert history.currency == "JPY"
+    assert history.exchange_name == "JPX"
     assert history.metadata_error is None
     assert len(history.closes) == 30
-    assert history.dates == tuple(dates.date)
 
 
 def test_snapshot_keeps_successes_and_reports_unavailable_symbols(monkeypatch) -> None:

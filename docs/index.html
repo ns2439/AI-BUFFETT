@@ -164,6 +164,16 @@
       font: .78rem/1.7 -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", sans-serif;
     }
     .forecast-note a { color: var(--amber); }
+    .tradingview-chart { width: 100%; height: 500px; margin: 14px 0 18px; }
+    .tradingview-chart .tradingview-widget-container { width: 100%; height: 100%; }
+    .tradingview-chart .tradingview-widget-container__widget { width: 100%; height: calc(100% - 28px); }
+    .tradingview-chart .tradingview-widget-copyright {
+      height: 28px;
+      color: var(--muted);
+      font: .68rem/28px -apple-system, BlinkMacSystemFont, sans-serif;
+      text-align: right;
+    }
+    .tradingview-chart .tradingview-widget-copyright a { color: var(--green); }
     .forecast-details {
       margin-top: 16px;
       color: var(--muted);
@@ -232,6 +242,7 @@
       .portrait { min-height: 350px; }
       .portrait img { height: 330px; }
       .market { min-height: auto; }
+      .tradingview-chart { height: 430px; }
       header { align-items: flex-start; flex-direction: column; gap: 8px; }
     }
     @media (max-width: 480px) {
@@ -254,7 +265,7 @@
 
     <p class="disclaimer">
       Phase 1 デモサイトです。市場表示・回答は固定サンプルで、投資助言ではありません。
-      GitHub PagesではPythonやAI APIを実行しません。実データ・外部AI接続はありません。
+      GitHub PagesではPythonやAI APIを実行しません。TradingViewチャートは外部サービスから読み込みます。
     </p>
 
     <section class="columns" aria-label="Dr. Knowと市場情報">
@@ -283,11 +294,35 @@
     </section>
 
     <section class="forecast" aria-labelledby="forecast-heading">
-      <h2 id="forecast-heading">価格チャート / CHART-BASED SCENARIO</h2>
+      <h2 id="forecast-heading">株価チャート / TRADINGVIEW</h2>
       <p class="forecast-note">
-        日次終値の手入力は廃止しました。銘柄コードからYahoo Financeの調整後価格を取得してチャートに描き、
-        同じ価格データからシナリオを算出する機能はローカルStreamlit版で利用できます。
-        GitHub Pages版は静的サイトのため、ライブデータ取得とチャート試算は実行できません。
+        TradingViewの株価チャートです。チャート内の銘柄検索から表示銘柄を変更できます。
+        配信条件や遅延の有無は市場によって異なります。
+      </p>
+      <div class="tradingview-chart" aria-label="TradingView株価チャート">
+        <div class="tradingview-widget-container">
+          <div class="tradingview-widget-container__widget"></div>
+          <div class="tradingview-widget-copyright">
+            <a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">TradingViewでチャートを見る</a>
+          </div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+            {
+              "autosize": true,
+              "symbol": "TSE:7203",
+              "interval": "D",
+              "timezone": "Asia/Tokyo",
+              "theme": "dark",
+              "style": "1",
+              "locale": "ja",
+              "allow_symbol_change": true,
+              "support_host": "https://www.tradingview.com"
+            }
+          </script>
+        </div>
+      </div>
+      <p class="forecast-note">
+        ローカルStreamlit版のシナリオ試算は、TradingViewのチャートとは別にYahoo Financeの調整後日次価格で計算します。
+        GitHub Pages版ではYahoo Financeデータの取得とシナリオ試算は利用できません。
       </p>
       <p class="forecast-note">
         <a href="https://github.com/ns2439/AI-BUFFETT">ローカル版の起動方法とソースコード</a>
@@ -310,7 +345,7 @@
     </section>
 
     <footer>
-      Dr. Knowは架空のオリジナルキャラクターです。価格・回答はデモ用です。将来の株価や利益を予測・保証するものではありません。
+      Dr. Knowは架空のオリジナルキャラクターです。市場テーブルと回答はデモ用、株価チャートはTradingView提供です。将来の株価や利益を予測・保証するものではありません。
     </footer>
   </main>
   <script>
