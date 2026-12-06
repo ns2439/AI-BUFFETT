@@ -69,6 +69,7 @@ def test_price_history_uses_adjusted_closes_and_provider_currency(monkeypatch) -
     assert history.currency == "JPY"
     assert history.metadata_error is None
     assert len(history.closes) == 30
+    assert history.dates == tuple(dates.date)
 
 
 def test_snapshot_keeps_successes_and_reports_unavailable_symbols(monkeypatch) -> None:

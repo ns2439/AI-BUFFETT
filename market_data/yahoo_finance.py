@@ -39,6 +39,7 @@ class MarketQuote:
 @dataclass(frozen=True)
 class PriceHistory:
     symbol: str
+    dates: tuple[date, ...]
     closes: tuple[float, ...]
     market_date: date
     retrieved_at: datetime
@@ -124,6 +125,7 @@ class YahooFinanceProvider:
 
         return PriceHistory(
             symbol=symbol.strip().upper(),
+            dates=tuple(timestamp.date() for timestamp in closes.index),
             closes=prices,
             market_date=closes.index[-1].date(),
             retrieved_at=datetime.now(timezone.utc),

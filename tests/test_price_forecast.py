@@ -5,7 +5,6 @@ import pytest
 from analysis.price_forecast import (
     ForecastInputError,
     forecast_price_scenarios,
-    parse_closing_prices,
 )
 
 
@@ -43,7 +42,13 @@ def test_flat_prices_produce_identical_scenarios() -> None:
 
 def test_rejects_insufficient_and_stale_price_history() -> None:
     with pytest.raises(ForecastInputError, match="最低30件"):
-        parse_closing_prices("\n".join(["100"] * 29))
+        forecast_price_scenarios(
+            [100.0] * 29,
+            horizon_trading_days=21,
+            as_of_date=date(2026, 12, 4),
+            data_source="test fixture",
+            today=date(2026, 12, 6),
+        )
 
     with pytest.raises(ForecastInputError, match="古いため"):
         forecast_price_scenarios(
@@ -57,7 +62,13 @@ def test_rejects_insufficient_and_stale_price_history() -> None:
 
 def test_rejects_invalid_values_and_future_dates() -> None:
     with pytest.raises(ForecastInputError, match="数値"):
-        parse_closing_prices("\n".join(["100"] * 29 + ["unknown"]))
+        forecast_price_scenarios(
+            [100.0] * 29 + ["unknown"],
+            horizon_trading_days=21,
+            as_of_date=date(2026, 12, 4),
+            data_source="test fixture",
+            today=date(2026, 12, 6),
+        )
 
     with pytest.raises(ForecastInputError, match="未来"):
         forecast_price_scenarios(
@@ -80,7 +91,13 @@ def test_rejects_unreasonable_horizon_and_nonpositive_close() -> None:
         )
 
     with pytest.raises(ForecastInputError, match="0より大きい"):
-        parse_closing_prices("\n".join(["100"] * 29 + ["0"]))
+        forecast_price_scenarios(
+            [100.0] * 29 + [0.0],
+            horizon_trading_days=21,
+            as_of_date=date(2026, 12, 4),
+            data_source="test fixture",
+            today=date(2026, 12, 6),
+        )
 
 
 def test_requires_a_data_source() -> None:

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#06100f">
-  <meta name="description" content="AI BUFFETT - 投資の考え方を学ぶローカルデモ">
-  <title>AI BUFFETT | The Intelligent Value Investor</title>
+  <meta name="description" content="DR. KNOW - The Intelligent Value Investor">
+  <title>DR. KNOW | The Intelligent Value Investor</title>
   <style>
     :root {
       color-scheme: dark;
@@ -163,51 +163,7 @@
       color: var(--muted);
       font: .78rem/1.7 -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", sans-serif;
     }
-    .forecast-fields {
-      display: grid;
-      grid-template-columns: 1.1fr .65fr 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .forecast label {
-      display: block;
-      color: var(--muted);
-      font-size: .7rem;
-      line-height: 1.6;
-    }
-    .forecast input, .forecast select, .forecast textarea {
-      width: 100%;
-      margin-top: 5px;
-      padding: 10px 12px;
-      border: 1px solid rgba(145,230,206,.3);
-      border-radius: 7px;
-      outline: none;
-      background: #04100e;
-      color: var(--green);
-      font: .9rem "SFMono-Regular", Consolas, monospace;
-    }
-    .forecast textarea {
-      min-height: 150px;
-      resize: vertical;
-      font-size: .8rem;
-      line-height: 1.6;
-    }
-    .forecast input:focus, .forecast select:focus, .forecast textarea:focus {
-      border-color: var(--amber);
-      box-shadow: 0 0 0 2px rgba(255,215,122,.12);
-    }
-    .forecast-submit { min-height: 42px; margin-top: 12px; }
-    .forecast-output { margin-top: 16px; }
-    .forecast-error {
-      margin: 0;
-      padding: 10px 12px;
-      border-left: 2px solid #ff9a83;
-      background: rgba(130, 45, 37, .16);
-      color: #ffd0c5;
-      line-height: 1.6;
-    }
-    .forecast-summary { color: var(--green); font-size: .78rem; line-height: 1.6; }
-    .forecast-results { max-width: 780px; }
+    .forecast-note a { color: var(--amber); }
     .forecast-details {
       margin-top: 16px;
       color: var(--muted);
@@ -276,11 +232,9 @@
       .portrait { min-height: 350px; }
       .portrait img { height: 330px; }
       .market { min-height: auto; }
-      .forecast-fields { grid-template-columns: 1fr 1fr; }
       header { align-items: flex-start; flex-direction: column; gap: 8px; }
     }
     @media (max-width: 480px) {
-      .forecast-fields { grid-template-columns: 1fr; }
       .forecast { padding: 15px; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -293,7 +247,7 @@
     <header>
       <div>
         <div class="kicker">THE INTELLIGENT VALUE INVESTOR</div>
-        <h1>AI BUFFETT</h1>
+        <h1>DR. KNOW</h1>
       </div>
       <div class="connection">GITHUB PAGES / STATIC DEMO</div>
     </header>
@@ -329,44 +283,18 @@
     </section>
 
     <section class="forecast" aria-labelledby="forecast-heading">
-      <h2 id="forecast-heading">投資予想 / HISTORICAL PRICE SCENARIO</h2>
+      <h2 id="forecast-heading">価格チャート / CHART-BASED SCENARIO</h2>
       <p class="forecast-note">
-        日次終値から過去の対数リターンを計算し、将来価格の10・50・90%点を示します。
-        GitHub Pages版は実データAPIに未接続です。欠損のない連続した営業日の終値を、古い順に30件以上、
-        1行に1価格で入力してください（分割・配当は自動補正しません。可能なら調整後終値を使用してください）。
-        手入力データの提供元は検証できません。最終終値が14日を超えて古い場合は、試算を保留します。
+        日次終値の手入力は廃止しました。銘柄コードからYahoo Financeの調整後価格を取得してチャートに描き、
+        同じ価格データからシナリオを算出する機能はローカルStreamlit版で利用できます。
+        GitHub Pages版は静的サイトのため、ライブデータ取得とチャート試算は実行できません。
       </p>
-      <div class="forecast-fields">
-        <label for="forecast-symbol">銘柄名・コード（任意）
-          <input id="forecast-symbol" type="text" autocomplete="off" placeholder="例: 7203 / AAPL">
-        </label>
-        <label for="forecast-currency">通貨コード（表示用）
-          <input id="forecast-currency" type="text" maxlength="3" pattern="[A-Za-z]{3}" placeholder="例: JPY">
-        </label>
-        <label for="forecast-date">最終終値の日付
-          <input id="forecast-date" type="date" required>
-        </label>
-        <label for="forecast-horizon">試算期間（営業日）
-          <select id="forecast-horizon">
-            <option value="21">21日（約1か月）</option>
-            <option value="63" selected>63日（約3か月）</option>
-            <option value="126">126日（約6か月）</option>
-            <option value="252">252日（約1年）</option>
-          </select>
-        </label>
-      </div>
-      <label for="price-history">日次終値（古い順、1行に1価格。桁区切りカンマは使わないでください）
-        <textarea id="price-history" spellcheck="false" placeholder="例:
-100.0
-101.2
-99.8
-..."></textarea>
-      </label>
-      <button id="forecast-submit" class="forecast-submit" type="button">価格シナリオを試算</button>
-      <div id="forecast-output" class="forecast-output" aria-live="polite"></div>
+      <p class="forecast-note">
+        <a href="https://github.com/ns2439/AI-BUFFETT">ローカル版の起動方法とソースコード</a>
+      </p>
       <details class="forecast-details">
         <summary>計算方法と注意事項</summary>
-        <p>過去の日次対数リターンを独立な正規分布とみなし、その平均と標準偏差が将来も続くと仮定したシナリオです。配当を含むトータルリターンではなく、弱気・中央値・強気はそれぞれ10・50・90パーセンタイルです。実際の価格や信頼区間を保証せず、売買判断や購入推奨も行いません。</p>
+        <p>ローカル版では過去の日次対数リターンを独立な正規分布とみなし、その平均と標準偏差が将来も続くと仮定します。弱気・中央値・強気はそれぞれ10・50・90パーセンタイルです。これは将来価格や信頼区間を保証せず、売買判断や購入推奨も行いません。</p>
       </details>
     </section>
 
@@ -424,137 +352,6 @@
       input.focus();
     });
 
-    const forecastDate = document.getElementById("forecast-date");
-    const forecastSubmit = document.getElementById("forecast-submit");
-    const forecastOutput = document.getElementById("forecast-output");
-    function localDateString(date = new Date()) {
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, "0");
-      const day = String(date.getDate()).padStart(2, "0");
-      return `${year}-${month}-${day}`;
-    }
-
-    forecastDate.value = localDateString();
-    forecastDate.max = forecastDate.value;
-
-    function forecastPriceScenarios(closes, horizon, asOfDate) {
-      const minimumCloses = 30;
-      const maximumAgeDays = 14;
-      const maximumHorizon = 252;
-      if (closes.length < minimumCloses) {
-        throw new Error(`終値は最低${minimumCloses}件必要です。現在は${closes.length}件です。`);
-      }
-      if (!Number.isInteger(horizon) || horizon < 1 || horizon > maximumHorizon) {
-        throw new Error(`試算期間は1〜${maximumHorizon}営業日の範囲にしてください。`);
-      }
-
-      const todayUtc = Date.parse(`${localDateString()}T00:00:00Z`);
-      const asOfUtc = Date.parse(`${asOfDate}T00:00:00Z`);
-      if (!Number.isFinite(asOfUtc) || !/^\d{4}-\d{2}-\d{2}$/.test(asOfDate)
-          || new Date(asOfUtc).toISOString().slice(0, 10) !== asOfDate) {
-        throw new Error("最終終値の日付を入力してください。");
-      }
-      if (asOfUtc > todayUtc) {
-        throw new Error("最終終値の日付が未来です。日付を確認してください。");
-      }
-      const ageDays = Math.floor((todayUtc - asOfUtc) / 86400000);
-      if (ageDays > maximumAgeDays) {
-        throw new Error(`最終終値が${maximumAgeDays}日より古いため、試算を保留します。新しいデータを入力してください。`);
-      }
-
-      const logPrices = closes.map(Math.log);
-      const returns = logPrices.slice(1).map((value, index) => value - logPrices[index]);
-      const mean = returns.reduce((sum, value) => sum + value, 0) / returns.length;
-      const variance = returns.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (returns.length - 1);
-      const volatility = Math.sqrt(variance);
-      const center = logPrices[logPrices.length - 1] + mean * horizon;
-      const spread = 1.2815515655446004 * volatility * Math.sqrt(horizon);
-      const values = [center - spread, center, center + spread].map(Math.exp);
-      if (values.some((value) => !Number.isFinite(value) || value <= 0)) {
-        throw new Error("入力した価格履歴から有効なシナリオ価格を算出できません。履歴を確認してください。");
-      }
-      return { values, mean, volatility, lastClose: closes[closes.length - 1], ageDays };
-    }
-
-    function showForecastError(message) {
-      const error = document.createElement("p");
-      error.className = "forecast-error";
-      error.textContent = message;
-      forecastOutput.replaceChildren(error);
-    }
-
-    forecastSubmit.addEventListener("click", () => {
-      const rawLines = document.getElementById("price-history").value.split(/\r?\n/);
-      const closes = [];
-      for (let index = 0; index < rawLines.length; index += 1) {
-        const line = rawLines[index].trim();
-        if (!line) continue;
-        if (!/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(line)) {
-          showForecastError(`${index + 1}行目: 終値を数値として読み取れません。1行に1価格で入力してください。`);
-          return;
-        }
-        const price = Number(line);
-        if (!Number.isFinite(price) || price <= 0) {
-          showForecastError(`${index + 1}行目: 終値は0より大きい有限の数値にしてください。`);
-          return;
-        }
-        closes.push(price);
-      }
-
-      let result;
-      try {
-        result = forecastPriceScenarios(
-          closes,
-          Number(document.getElementById("forecast-horizon").value),
-          forecastDate.value,
-        );
-      } catch (error) {
-        showForecastError(error.message);
-        return;
-      }
-
-      const currency = document.getElementById("forecast-currency").value.trim().toUpperCase();
-      const symbol = document.getElementById("forecast-symbol").value.trim() || "銘柄未指定";
-      if (currency && !/^[A-Z]{3}$/.test(currency)) {
-        showForecastError("通貨コードは3文字の英字で入力してください（例: JPY、USD）。");
-        return;
-      }
-      const formatPrice = (price) => `${price.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${currency ? ` ${currency}` : ""}`;
-      const summary = document.createElement("p");
-      summary.className = "forecast-summary";
-      summary.textContent = `${symbol} / 基準日 ${forecastDate.value} / 終値 ${closes.length}件 / 出典 手入力（提供元未確認） / 最新終値 ${formatPrice(result.lastClose)} / ${result.ageDays}日前のデータ`;
-
-      const table = document.createElement("table");
-      table.className = "forecast-results";
-      const head = document.createElement("thead");
-      const headingRow = document.createElement("tr");
-      ["シナリオ", "価格"].forEach((label) => {
-        const cell = document.createElement("th");
-        cell.textContent = label;
-        headingRow.appendChild(cell);
-      });
-      head.appendChild(headingRow);
-      const body = document.createElement("tbody");
-      [
-        ["弱気（10%点）", result.values[0]],
-        ["中央値（50%点）", result.values[1]],
-        ["強気（90%点）", result.values[2]],
-      ].forEach(([label, price]) => {
-        const row = document.createElement("tr");
-        const name = document.createElement("td");
-        const value = document.createElement("td");
-        name.textContent = label;
-        value.textContent = formatPrice(price);
-        row.append(name, value);
-        body.appendChild(row);
-      });
-      table.append(head, body);
-
-      const assumptions = document.createElement("p");
-      assumptions.className = "forecast-note";
-      assumptions.textContent = `${document.getElementById("forecast-horizon").value}営業日後の参考シナリオ。過去の日次平均対数リターン ${(result.mean * 100).toFixed(3)}% / 日次変動率 ${(result.volatility * 100).toFixed(3)}%。将来の価格予測や売買推奨ではありません。`;
-      forecastOutput.replaceChildren(summary, table, assumptions);
-    });
   </script>
 </body>
 </html>

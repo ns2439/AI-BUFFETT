@@ -1,5 +1,4 @@
 import math
-import re
 import statistics
 import sys
 from dataclasses import dataclass
@@ -29,33 +28,6 @@ class PriceForecast:
     p90: float
     mean_daily_log_return: float
     daily_log_return_volatility: float
-
-
-def parse_closing_prices(raw_prices: str) -> tuple[float, ...]:
-    lines = raw_prices.splitlines()
-    prices: list[float] = []
-
-    for line_number, line in enumerate(lines, start=1):
-        value = line.strip()
-        if not value:
-            continue
-        if re.search(r"[,;]", value):
-            raise ForecastInputError(
-                f"{line_number}行目: 価格は1行に1つずつ入力してください（桁区切りカンマは不可）。"
-            )
-        try:
-            price = float(value)
-        except ValueError as exc:
-            raise ForecastInputError(f"{line_number}行目: 終値を数値として読み取れません。") from exc
-        if not math.isfinite(price) or price <= 0:
-            raise ForecastInputError(f"{line_number}行目: 終値は0より大きい有限の数値にしてください。")
-        prices.append(price)
-
-    if len(prices) < MIN_CLOSES:
-        raise ForecastInputError(
-            f"有効な終値が{len(prices)}件です。最低{MIN_CLOSES}件（29日分以上の変化）が必要です。"
-        )
-    return tuple(prices)
 
 
 def forecast_price_scenarios(

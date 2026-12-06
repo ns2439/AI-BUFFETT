@@ -1,1 +1,1 @@
-"""AI BUFFETT UI modules."""
+"""DR. KNOW UI modules."""

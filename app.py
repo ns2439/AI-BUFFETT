@@ -17,8 +17,8 @@ ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
 def configure_page() -> None:
     st.set_page_config(
-        page_title="AI BUFFETT",
-        page_icon="AB",
+        page_title="DR. KNOW",
+        page_icon="DK",
         layout="wide",
         initial_sidebar_state="collapsed",
     )
@@ -32,7 +32,7 @@ def render_header(ai_connected: bool) -> None:
         <header class="ab-header">
           <div>
             <span class="ab-kicker">THE INTELLIGENT VALUE INVESTOR</span>
-            <h1>AI BUFFETT</h1>
+            <h1>DR. KNOW</h1>
           </div>
           <div class="ab-status">
             <span class="status-dot"></span>{status}
