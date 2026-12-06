@@ -7,29 +7,53 @@ from analysis.price_forecast import (
     forecast_price_scenarios,
     parse_closing_prices,
 )
+from market_data.yahoo_finance import MarketDataError, PriceHistory, YahooFinanceProvider
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _load_yahoo_history(symbol: str) -> PriceHistory:
+    return YahooFinanceProvider().get_price_history(symbol)
 
 
 def render_price_forecast() -> None:
     with st.expander("投資予想 / PRICE SCENARIO", expanded=False):
+        if "forecast_as_of_date" not in st.session_state:
+            st.session_state["forecast_as_of_date"] = date.today()
+        if "forecast_currency" not in st.session_state:
+            st.session_state["forecast_currency"] = ""
+
         st.markdown(
-            "利用者が入力した日次終値だけから、過去リターンを使った参考シナリオを試算します。"
-            "欠損のない連続した営業日の終値を入力してください。実データAPIには接続していません。"
+            "Yahoo Financeから調整後日次終値を取得するか、価格履歴を手入力して参考シナリオを試算します。"
+            "手入力データの提供元は検証できません。"
         )
-        ticker, currency = st.columns(2)
-        with ticker:
-            symbol = st.text_input("銘柄名・コード（任意）", key="forecast_symbol")
-        with currency:
-            currency_code = st.text_input(
-                "通貨コード（表示用）",
-                value="JPY",
-                max_chars=6,
-                key="forecast_currency",
-            )
-        data_source = st.text_input(
-            "価格データの出典（必須）",
-            placeholder="例: 取引所、データ提供会社、出典URL",
-            max_chars=160,
-            key="forecast_data_source",
+        symbol = st.text_input("銘柄コード（例: 7203.T / AAPL）", key="forecast_symbol")
+        if st.button("Yahoo Financeから調整後終値を取得", key="fetch_yahoo_history"):
+            try:
+                with st.spinner("Yahoo Financeから価格履歴を取得しています..."):
+                    history = _load_yahoo_history(symbol)
+            except MarketDataError as exc:
+                st.error(str(exc))
+            else:
+                raw_history = "\n".join(
+                    f"{price:.8f}".rstrip("0").rstrip(".") for price in history.closes
+                )
+                st.session_state["forecast_closes"] = raw_history
+                st.session_state["forecast_yahoo_history"] = raw_history
+                st.session_state["forecast_yahoo_symbol"] = history.symbol
+                st.session_state["forecast_as_of_date"] = history.market_date
+                if history.currency:
+                    st.session_state["forecast_currency"] = history.currency
+                if history.metadata_error:
+                    st.warning(history.metadata_error)
+                st.success(
+                    f"{history.symbol}: {len(history.closes)}件の調整後終値を取得しました。"
+                    f" 最終データ日: {history.market_date.isoformat()} / "
+                    f"取得時刻: {history.retrieved_at.isoformat()}"
+                )
+        currency_code = st.text_input(
+            "通貨コード（任意・表示用）",
+            max_chars=6,
+            key="forecast_currency",
         )
 
         raw_prices = st.text_area(
@@ -40,7 +64,6 @@ def render_price_forecast() -> None:
         )
         as_of_date = st.date_input(
             "最終終値の日付",
-            value=date.today(),
             max_value=date.today(),
             key="forecast_as_of_date",
         )
@@ -51,6 +74,14 @@ def render_price_forecast() -> None:
             value=63,
             help="1年を約252営業日として扱います。",
             key="forecast_horizon",
+        )
+
+        yahoo_prices = st.session_state.get("forecast_yahoo_history")
+        yahoo_symbol = st.session_state.get("forecast_yahoo_symbol")
+        data_source = (
+            "Yahoo Finance（調整後日次終値）"
+            if raw_prices == yahoo_prices and symbol.strip().upper() == yahoo_symbol
+            else "手入力データ（提供元未確認）"
         )
 
         if st.button("価格シナリオを試算", key="calculate_price_forecast"):
@@ -91,8 +122,8 @@ def render_price_forecast() -> None:
                 """
                 - 終値の対数変化率を独立な正規分布とみなし、その平均と標準偏差が将来も一定と仮定して計算します。
                 - 10・50・90%点は仮定に基づくシナリオ範囲で、実際の将来価格や信頼区間を保証しません。
-                - 欠損営業日や株式分割などの影響は自動検出・補正しません。入力データの内容を確認してください。
+                - Yahoo Financeから取得した調整後終値は分割・配当調整済みですが、手入力データは自動検証・補正しません。
                 - 30件未満の履歴、14日を超えて古い最終終値、または不正な価格では試算しません。
-                - 固定デモ価格や外部データは使用せず、売買判断・購入推奨も行いません。
+                - Yahoo Financeデータは日次で、リアルタイムではありません。売買判断・購入推奨も行いません。
                 """
             )

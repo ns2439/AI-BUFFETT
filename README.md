@@ -1,4 +1,4 @@
-# AI BUFFETT - Phase 1
+# AI BUFFETT - ローカルAI・市場データ対応
 
 `AI BUFFETT` のローカルプロトタイプとGitHub Pages向け静的デモです。
 GitHub Pagesでは `docs/` の静的サイトだけが配信されます。Streamlit版の実行や
@@ -10,7 +10,8 @@ GitHub Actionsは `main` へのpush時に `docs/` をGitHub Pagesへ配信しま
 リポジトリの Settings → Pages で「GitHub Actions」を選択してください。
 初回デプロイ後、ActionsのDeploy jobまたはPages設定画面に公開URLが表示されます。
 公開URL: `https://ns2439.github.io/AI-BUFFETT/`（初回デプロイ完了後にアクセスできます）
-Pages版の対話は固定ルールのブラウザ内デモで、外部APIを呼びません。
+Pages版は固定市場データ・ルールベース対話の静的デモで、外部APIを呼びません。
+リアルな市場データや外部AIは、以下のローカルStreamlit版で利用します。
 
 ## 静的Webデモをローカルで表示
 
@@ -23,9 +24,11 @@ python3 -m http.server 8765 --directory docs
 
 ## 価格シナリオ試算
 
-ローカル版・Pages版の「投資予想」は、APIから銘柄価格を取得する機能ではありません。
-利用者が日次終値を古い順に30件以上貼り付け、最終終値の日付と出典を入力すると、
-過去の日次対数リターンから1〜252営業日後の10・50・90パーセンタイルを試算します。
+ローカル版は銘柄コードからYahoo Financeの調整後日次終値を取得し、
+手入力の価格履歴も受け付けます。出典入力欄はなく、取得データはYahoo Finance、
+手入力データは「提供元未確認」として記録します。GitHub Pages版は静的デモのため、
+日次終値を手入力して試算します。手入力データの提供元は検証できません。
+30件以上の価格から過去の日次対数リターンを計算し、1〜252営業日後の10・50・90パーセンタイルを試算します。
 欠損のない連続した営業日の終値を求めますが、欠損や分割・配当は自動検出・補正しません。
 可能なら調整後終値を使用してください。配当を含むトータルリターンの計算ではありません。
 対数リターンの独立な正規分布を仮定する簡易モデルです。
@@ -47,7 +50,12 @@ cd AI_BUFFETT
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
+cp .env.example .env
 ```
+
+`.env` の `OPENAI_API_KEY` にOpenAI Platformで発行したキーを設定してください。
+APIキーをGitHubやチャットへ貼り付けないでください。`.env` はGit管理対象外です。
+`OPENAI_MODEL` は利用可能なモデル名に変更できます。
 
 ## 起動
 
@@ -63,12 +71,21 @@ streamlit run app.py
 python3 -m pytest -q
 ```
 
+## 外部サービス接続
+
+- 市場データ: `yfinance`経由のYahoo Finance日次終値。日経225、TOPIX連動ETF（TOPIX指数そのものではありません）、S&P 500、NASDAQ、USD/JPYを表示し、価格シナリオでは銘柄コードから調整後終値を取得します。APIキーは不要です。
+- AI: OpenAI Responses API。APIキーが未設定のときだけルールベースのデモ応答を表示します。キーを設定したあとのAPIエラーは明示し、デモ回答へ黙って切り替えません。
+- 価格データはリアルタイムではありません。市場日付、取得時刻、出典を画面に表示し、取得できないデータはサンプル値で置き換えません。
+- チャット内容はOpenAIへ送信されます。機密情報や個人情報を入力しないでください。Responses APIの保存は無効にしています。
+- Yahoo Financeの提供条件、遅延、利用可能性を確認し、売買判断の唯一の根拠にしないでください。
+
 ## Phase 1の範囲
 
 - CRT湾曲・走査線・発光・ノイズ・起動演出
 - オリジナルのDr. Know静止画像
-- デモチャット
-- デモ市場情報（外部API未接続）
+- OpenAI APIキー未設定時のデモチャット
+- Yahoo Finance日次データ（ローカルStreamlit版）
 - 低アニメーションモード
 
-株価・AI応答・画像はすべてデモ用途です。実データや投資助言ではありません。
+予測シナリオは過去リターンに基づく仮定であり、将来価格の保証や売買推奨ではありません。
+GitHub Pages版では引き続き市場表示・対話はデモです。

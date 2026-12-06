@@ -1,36 +1,66 @@
 import streamlit as st
 
-
-DEMO_MARKET_ROWS = [
-    ("N225", "39,524.1", "+0.38%"),
-    ("TOPIX", "2,748.9", "+0.31%"),
-    ("S&P 500", "5,823.52", "+0.56%"),
-    ("NASDAQ", "18,847.9", "+0.74%"),
-    ("USD/JPY", "148.32", "-0.12%"),
-]
+from market_data.yahoo_finance import MarketSnapshot, YahooFinanceProvider
 
 
-def render_market_terminal() -> None:
-    rows = "".join(
-        f"<tr><td>{name}</td><td>{value}</td>"
-        f"<td class='market-up'>{change}</td></tr>"
-        for name, value, change in DEMO_MARKET_ROWS
-    )
+@st.cache_data(ttl=900, show_spinner=False)
+def _load_market_snapshot() -> MarketSnapshot:
+    return YahooFinanceProvider().get_market_snapshot()
+
+
+def render_market_terminal() -> str | None:
     st.markdown(
-        f"""
-        <section class="market-panel">
-          <h2>MARKET OBSERVATORY / DEMO FEED</h2>
-          <table class="market-table">
-            <thead>
-              <tr><th>INDEX</th><th>LEVEL</th><th>CHANGE</th></tr>
-            </thead>
-            <tbody>{rows}</tbody>
-          </table>
-          <p class="demo-note">
-            ● デモデータ<br>
-            外部API未接続のため、値は固定サンプルです。リアルタイム情報ではありません。
-          </p>
-        </section>
-        """,
+        '<section class="market-panel"><h2>MARKET OBSERVATORY / YAHOO FINANCE</h2>',
         unsafe_allow_html=True,
     )
+    if st.button("市場データを更新", key="refresh_market_data"):
+        _load_market_snapshot.clear()
+
+    with st.spinner("市場データを取得しています..."):
+        snapshot = _load_market_snapshot()
+
+    if snapshot.quotes:
+        st.dataframe(
+            [
+                {
+                    "市場": quote.name,
+                    "シンボル": quote.symbol,
+                    "終値": quote.close,
+                    "前日比": (
+                        f"{quote.change_percent:+.2f}%"
+                        if quote.change_percent is not None
+                        else "比較データなし"
+                    ),
+                    "通貨": quote.currency,
+                    "市場日付": quote.market_date.isoformat(),
+                }
+                for quote in snapshot.quotes
+            ],
+            hide_index=True,
+            width="stretch",
+        )
+        context = "Yahoo Financeの日次終値（リアルタイムではありません）:\n" + "\n".join(
+            f"{quote.name} ({quote.symbol}): {quote.close:.4f} {quote.currency}, "
+            f"市場日付 {quote.market_date.isoformat()}, "
+            f"前日比 {quote.change_percent:+.2f}%"
+            if quote.change_percent is not None
+            else f"{quote.name} ({quote.symbol}): {quote.close:.4f} {quote.currency}, "
+            f"市場日付 {quote.market_date.isoformat()}"
+            for quote in snapshot.quotes
+        )
+        dates = ", ".join(
+            f"{quote.name} {quote.market_date.isoformat()}" for quote in snapshot.quotes
+        )
+        st.caption(
+            "出典: Yahoo Finance / 日次終値（リアルタイムではありません）"
+            f" / 最終データ日: {dates}"
+            f" / 取得時刻: {snapshot.retrieved_at.isoformat()}"
+        )
+    else:
+        context = None
+        st.error("Yahoo Financeから市場データを取得できませんでした。")
+
+    for error in snapshot.errors:
+        st.warning(error)
+    st.markdown("</section>", unsafe_allow_html=True)
+    return context

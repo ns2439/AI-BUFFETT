@@ -1,10 +1,17 @@
 import re
+from collections.abc import Mapping, Sequence
 
 
 class DemoDrKnow:
     """APIキー不要のPhase 1デモ応答。"""
 
-    def respond(self, user_message: str) -> str:
+    def respond(
+        self,
+        user_message: str,
+        *,
+        conversation_history: Sequence[Mapping[str, str]] | None = None,
+        market_context: str | None = None,
+    ) -> str:
         text = user_message.strip()
         if not text:
             return "もう一度、短くても結構です。どの企業や指標について考えたいですか。"

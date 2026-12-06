@@ -165,7 +165,7 @@
     }
     .forecast-fields {
       display: grid;
-      grid-template-columns: 1.1fr .65fr 1fr 1fr 1.3fr;
+      grid-template-columns: 1.1fr .65fr 1fr 1fr;
       gap: 12px;
       margin-bottom: 14px;
     }
@@ -332,16 +332,16 @@
       <h2 id="forecast-heading">投資予想 / HISTORICAL PRICE SCENARIO</h2>
       <p class="forecast-note">
         日次終値から過去の対数リターンを計算し、将来価格の10・50・90%点を示します。
-        実データAPIには未接続です。欠損のない連続した営業日の終値を、古い順に30件以上、
+        GitHub Pages版は実データAPIに未接続です。欠損のない連続した営業日の終値を、古い順に30件以上、
         1行に1価格で入力してください（分割・配当は自動補正しません。可能なら調整後終値を使用してください）。
-        最終終値が14日を超えて古い場合は、試算を保留します。
+        手入力データの提供元は検証できません。最終終値が14日を超えて古い場合は、試算を保留します。
       </p>
       <div class="forecast-fields">
         <label for="forecast-symbol">銘柄名・コード（任意）
           <input id="forecast-symbol" type="text" autocomplete="off" placeholder="例: 7203 / AAPL">
         </label>
         <label for="forecast-currency">通貨コード（表示用）
-          <input id="forecast-currency" type="text" maxlength="3" pattern="[A-Za-z]{3}" value="JPY">
+          <input id="forecast-currency" type="text" maxlength="3" pattern="[A-Za-z]{3}" placeholder="例: JPY">
         </label>
         <label for="forecast-date">最終終値の日付
           <input id="forecast-date" type="date" required>
@@ -353,9 +353,6 @@
             <option value="126">126日（約6か月）</option>
             <option value="252">252日（約1年）</option>
           </select>
-        </label>
-        <label for="forecast-source">価格データの出典（必須）
-          <input id="forecast-source" type="text" maxlength="160" placeholder="例: 提供会社名・URL">
         </label>
       </div>
       <label for="price-history">日次終値（古い順、1行に1価格。桁区切りカンマは使わないでください）
@@ -504,12 +501,6 @@
         closes.push(price);
       }
 
-      const dataSource = document.getElementById("forecast-source").value.trim();
-      if (!dataSource) {
-        showForecastError("価格データの出典を入力してください。");
-        return;
-      }
-
       let result;
       try {
         result = forecastPriceScenarios(
@@ -531,7 +522,7 @@
       const formatPrice = (price) => `${price.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${currency ? ` ${currency}` : ""}`;
       const summary = document.createElement("p");
       summary.className = "forecast-summary";
-      summary.textContent = `${symbol} / 基準日 ${forecastDate.value} / 終値 ${closes.length}件 / 出典 ${dataSource} / 最新終値 ${formatPrice(result.lastClose)} / ${result.ageDays}日前のデータ`;
+      summary.textContent = `${symbol} / 基準日 ${forecastDate.value} / 終値 ${closes.length}件 / 出典 手入力（提供元未確認） / 最新終値 ${formatPrice(result.lastClose)} / ${result.ageDays}日前のデータ`;
 
       const table = document.createElement("table");
       table.className = "forecast-results";

@@ -1,8 +1,11 @@
+import os
 from pathlib import Path
 
 import streamlit as st
+from dotenv import load_dotenv
 
 from ai.dr_know import DemoDrKnow
+from ai.openai_dr_know import OpenAIDrKnow
 from ui.crt_screen import apply_crt_styles
 from ui.chat_interface import render_chat
 from ui.market_terminal import render_market_terminal
@@ -22,17 +25,17 @@ def configure_page() -> None:
     apply_crt_styles(reduced_motion=st.session_state.get("reduced_motion", False))
 
 
-def render_header() -> None:
+def render_header(ai_connected: bool) -> None:
+    status = "OPENAI CONFIGURED" if ai_connected else "LOCAL DEMO / AI KEY REQUIRED"
     st.markdown(
-        """
+        f"""
         <header class="ab-header">
           <div>
             <span class="ab-kicker">THE INTELLIGENT VALUE INVESTOR</span>
             <h1>AI BUFFETT</h1>
           </div>
           <div class="ab-status">
-            <span class="status-dot"></span>
-            LOCAL DEMO / API 不要
+            <span class="status-dot"></span>{status}
           </div>
         </header>
         """,
@@ -42,6 +45,10 @@ def render_header() -> None:
 
 def main() -> None:
     configure_page()
+    load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    model = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
+    responder = OpenAIDrKnow(api_key, model) if api_key else DemoDrKnow()
 
     if "reduced_motion" not in st.session_state:
         st.session_state.reduced_motion = False
@@ -56,7 +63,17 @@ def main() -> None:
             }
         ]
 
-    render_header()
+    render_header(ai_connected=bool(api_key))
+    if api_key:
+        st.caption(
+            f"OpenAIモデル: {model}。入力内容は回答生成のためOpenAIに送信されます。"
+            "機密情報や個人情報を入力しないでください。"
+        )
+    else:
+        st.info(
+            "OpenAI APIキー未設定のため、対話はデモモードです。"
+            "実AIを使うには `.env.example` を参考に `.env` を作成してください。"
+        )
     st.toggle(
         "低アニメーションモード",
         key="reduced_motion",
@@ -81,10 +98,10 @@ def main() -> None:
         )
 
     with right:
-        render_market_terminal()
+        market_context = render_market_terminal()
 
     render_price_forecast()
-    render_chat(DemoDrKnow(), ASSETS_DIR)
+    render_chat(responder, ASSETS_DIR, market_context=market_context)
 
 
 def _svg_data_uri() -> str:
