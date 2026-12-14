@@ -4,3 +4,18 @@ __pycache__/
 .pytest_cache/
 *.py[cod]
 .streamlit/secrets.toml
+
+# Local databases and credentials
+*.db
+*.sqlite
+*.sqlite3
+.env.*
+!.env.example
+
+# Local backups and temporary files
+backups/
+backup_*/
+backup_*
+*_before_*.db
+*_before_*.py
+*.before_*
